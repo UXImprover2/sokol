@@ -1,0 +1,1 @@
+g++ -std=c++17 -O2 sokol.cpp -o sokol -pthread -I.
