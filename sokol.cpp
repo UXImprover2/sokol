@@ -34,7 +34,7 @@ int main() {
 
   std::cout << "sokol listening on " << port << std::endl;
 
-  if (!serv.listen("0.0.0.0", port)) {
+  if (!serv.listen("127.0.0.1", port)) {
     std::cout << "error: port in use" << std::endl;
     return -1;
   }
