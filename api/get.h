@@ -9,6 +9,7 @@
 #include "utils/common.h"
 #include "utils/images.h"
 #include "utils/json.h"
+#include "utils/media.h"
 
 namespace fs = std::filesystem;
 
@@ -59,13 +60,17 @@ void apiGet(httplib::Server& serv) {
     std::error_code ec;
     size_t fileSize = fs::file_size(filePath, ec);
 
-    auto redir = redirect(id, postfix, fileSize);
-    auto redirTo = std::get<0>(redir);
-    if (redirTo != Redirect::None) {
-      postfix = redirTo == Redirect::Orig ? "" : "prev";
-      res.set_header("X-Redirected", postfix);
-      filePath = std::get<1>(redir);
-      fileSize = std::get<2>(redir);
+    auto media = get_media_info(filePath.string());
+    if (media.kind == MediaKind::Image) {
+      auto redir = redirect(id, postfix, fileSize);
+      auto redirTo = std::get<0>(redir);
+      if (redirTo != Redirect::None) {
+        postfix = redirTo == Redirect::Orig ? "" : "prev";
+        res.set_header("X-Redirected", postfix);
+        filePath = std::get<1>(redir);
+        fileSize = std::get<2>(redir);
+        media = get_media_info(filePath.string());
+      }
     }
 
     auto ifs = std::make_shared<std::ifstream>(filePath, std::ios::binary);
@@ -81,7 +86,7 @@ void apiGet(httplib::Server& serv) {
 
     res.set_content_provider(
       fileSize,
-      "image/png",
+      media.contentType,
       [&, ifs, chunk, chunkSize](size_t offset, size_t length, httplib::DataSink& sink) {
         chunk->resize(chunkSize);
         ifs->read(chunk->data(), std::min(length, chunkSize));
